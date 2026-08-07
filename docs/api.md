@@ -99,11 +99,17 @@ All gate methods return `self` (chainable) and accept
 ## Gate
 
 ```python
-Gate(name, num_qubits, matrix, params=())
+Gate(name, num_qubits, matrix, params=(), check=True)
 ```
 
-An immutable unitary. The matrix must be `2^num_qubits` square and unitary
-(validated).
+An immutable unitary. The matrix must be `2^num_qubits` square. By default
+it's also validated to be unitary, which costs O(dim³) and can dominate
+construction time for large matrices; pass `check=False` to skip that
+validation when the matrix is already known to be unitary by construction.
+All built-in gate constructors, `inverse()`, `control()`, and
+`QuantumCircuit.to_gate()` already do this internally — `QuantumCircuit.
+unitary()` and any direct `Gate(...)` call with a caller-supplied matrix
+keep the default `check=True`.
 
 | Member | Description |
 | --- | --- |

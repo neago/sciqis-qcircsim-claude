@@ -296,7 +296,7 @@ class QuantumCircuit:
 
     def to_gate(self, name="composite"):
         """Pack this (unitary) circuit into a single reusable :class:`Gate`."""
-        gate = Gate(name, self.num_qubits, self.to_matrix())
+        gate = Gate(name, self.num_qubits, self.to_matrix(), check=False)
         gate.definition = self.copy()
         return gate
 

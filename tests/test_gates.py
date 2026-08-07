@@ -105,6 +105,14 @@ def test_non_unitary_rejected():
         Gate("bad", 2, np.eye(2))
 
 
+def test_check_false_bypasses_unitarity_check():
+    gate = Gate("bad", 1, [[1, 0], [0, 2]], check=False)
+    assert gate.matrix[1, 1] == 2
+    # shape validation is unconditional, even with check=False
+    with pytest.raises(ValueError, match="matrix"):
+        Gate("bad", 2, np.eye(2), check=False)
+
+
 def test_qasm_aliases():
     assert np.allclose(gates.STANDARD_GATES["u1"](0.3).matrix,
                        gates.p(0.3).matrix)

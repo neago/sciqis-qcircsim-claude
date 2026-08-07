@@ -29,9 +29,15 @@ class Gate:
         Unitary matrix of shape ``(2**num_qubits, 2**num_qubits)``.
     params:
         Optional tuple of real parameters (e.g. rotation angles).
+    check:
+        Whether to validate that ``matrix`` is unitary (default ``True``).
+        The check is O(dim³) and dominates construction time for large
+        matrices; pass ``False`` when the matrix is already known to be
+        unitary by construction (all built-in gates do this internally).
+        Shape validation always happens regardless of this flag.
     """
 
-    def __init__(self, name, num_qubits, matrix, params=()):
+    def __init__(self, name, num_qubits, matrix, params=(), check=True):
         matrix = np.array(matrix, dtype=complex)
         dim = 2**num_qubits
         if matrix.shape != (dim, dim):
@@ -39,7 +45,7 @@ class Gate:
                 f"gate '{name}' on {num_qubits} qubit(s) needs a {dim}x{dim} "
                 f"matrix, got {matrix.shape}"
             )
-        if not np.allclose(matrix @ matrix.conj().T, np.eye(dim), atol=1e-8):
+        if check and not np.allclose(matrix @ matrix.conj().T, np.eye(dim), atol=1e-8):
             raise ValueError(f"matrix for gate '{name}' is not unitary")
         matrix.flags.writeable = False
         self.name = name
@@ -58,7 +64,7 @@ class Gate:
         if rule is not None:
             return rule(self.params)
         name = self.name[:-3] if self.name.endswith("_dg") else self.name + "_dg"
-        return Gate(name, self.num_qubits, self.matrix.conj().T, self.params)
+        return Gate(name, self.num_qubits, self.matrix.conj().T, self.params, check=False)
 
     def control(self, num_controls=1, name=None):
         """Return the controlled version of this gate.
@@ -74,7 +80,7 @@ class Gate:
         matrix[dim - sub:, dim - sub:] = self.matrix
         if name is None:
             name = "c" * num_controls + self.name
-        return Gate(name, n, matrix, self.params)
+        return Gate(name, n, matrix, self.params, check=False)
 
     def __eq__(self, other):
         return (
@@ -128,85 +134,85 @@ def _u_matrix(theta, phi, lam):
 
 def i():
     """Identity gate."""
-    return Gate("id", 1, _I)
+    return Gate("id", 1, _I, check=False)
 
 
 def x():
     """Pauli-X (NOT) gate."""
-    return Gate("x", 1, _X)
+    return Gate("x", 1, _X, check=False)
 
 
 def y():
     """Pauli-Y gate."""
-    return Gate("y", 1, _Y)
+    return Gate("y", 1, _Y, check=False)
 
 
 def z():
     """Pauli-Z gate."""
-    return Gate("z", 1, _Z)
+    return Gate("z", 1, _Z, check=False)
 
 
 def h():
     """Hadamard gate."""
-    return Gate("h", 1, _H)
+    return Gate("h", 1, _H, check=False)
 
 
 def s():
     """S gate (√Z, phase π/2)."""
-    return Gate("s", 1, _S)
+    return Gate("s", 1, _S, check=False)
 
 
 def sdg():
     """S† gate (phase −π/2)."""
-    return Gate("sdg", 1, _SDG)
+    return Gate("sdg", 1, _SDG, check=False)
 
 
 def t():
     """T gate (phase π/4)."""
-    return Gate("t", 1, _T)
+    return Gate("t", 1, _T, check=False)
 
 
 def tdg():
     """T† gate (phase −π/4)."""
-    return Gate("tdg", 1, _TDG)
+    return Gate("tdg", 1, _TDG, check=False)
 
 
 def sx():
     """√X gate."""
-    return Gate("sx", 1, _SX)
+    return Gate("sx", 1, _SX, check=False)
 
 
 def sxdg():
     """√X† gate."""
-    return Gate("sxdg", 1, _SXDG)
+    return Gate("sxdg", 1, _SXDG, check=False)
 
 
 def rx(theta):
     """Rotation about the X axis by angle ``theta``."""
     c, s_ = math.cos(theta / 2), math.sin(theta / 2)
-    return Gate("rx", 1, [[c, -1j * s_], [-1j * s_, c]], (theta,))
+    return Gate("rx", 1, [[c, -1j * s_], [-1j * s_, c]], (theta,), check=False)
 
 
 def ry(theta):
     """Rotation about the Y axis by angle ``theta``."""
     c, s_ = math.cos(theta / 2), math.sin(theta / 2)
-    return Gate("ry", 1, [[c, -s_], [s_, c]], (theta,))
+    return Gate("ry", 1, [[c, -s_], [s_, c]], (theta,), check=False)
 
 
 def rz(theta):
     """Rotation about the Z axis by angle ``theta``."""
     e = cmath.exp(1j * theta / 2)
-    return Gate("rz", 1, np.diag([e.conjugate(), e]), (theta,))
+    return Gate("rz", 1, np.diag([e.conjugate(), e]), (theta,), check=False)
 
 
 def p(theta):
     """Phase gate: ``diag(1, e^{iθ})``."""
-    return Gate("p", 1, np.diag([1, cmath.exp(1j * theta)]), (theta,))
+    return Gate("p", 1, np.diag([1, cmath.exp(1j * theta)]), (theta,), check=False)
 
 
 def u(theta, phi, lam):
     """Generic single-qubit gate ``U(θ, φ, λ)`` (OpenQASM convention)."""
-    return Gate("u", 1, _u_matrix(theta, phi, lam), (theta, phi, lam))
+    return Gate("u", 1, _u_matrix(theta, phi, lam), (theta, phi, lam), check=False)
 
 
 def cx():
@@ -251,12 +257,12 @@ def crz(theta):
 
 def swap():
     """SWAP gate."""
-    return Gate("swap", 2, _SWAP)
+    return Gate("swap", 2, _SWAP, check=False)
 
 
 def iswap():
     """iSWAP gate (swap with an i phase on the swapped states)."""
-    return Gate("iswap", 2, _ISWAP)
+    return Gate("iswap", 2, _ISWAP, check=False)
 
 
 def ccx():
